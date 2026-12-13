@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>연상 카드 배틀</title>
+<meta name="claude:search" content="친구들과 즐기는 멀티플레이 연상 보드게임 웹앱. 테이블의 키워드 카드 3장을 조합해 떠오르는 캐릭터를 맞히고 버저를 누르는 파티 게임. 어두운 배경에 카테고리별 색상 카드와 큰 빨간 버저 버튼. 카드 연상 게임, 버저 퀴즈, 파티 보드게임과 비슷합니다.">
+<meta name="theme-color" content="#14161f">
+<style>
+:root{--bg:#14161f;--panel:#1e2130;--line:#32364d;--tx:#f1efe8;--mut:#9a9db3;--hot:#ff4b3e;--ok:#35d07f;--gold:#ffc83d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif}
+#app{max-width:980px;margin:0 auto;padding:12px 12px 150px;padding-top:calc(12px + env(safe-area-inset-top))}
+h1{font-size:2rem;margin:.2em 0;letter-spacing:-.03em}
+.box{max-width:480px;margin:8vh auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px}
+.desc{line-height:1.7;color:#d9d7cf;word-break:keep-all}
+.btn{font:inherit;font-weight:700;border:0;border-radius:12px;padding:13px 20px;background:var(--gold);color:#241c00;cursor:pointer;width:100%;margin-top:14px;transition:transform .1s}
+.btn:active{transform:scale(.96)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.sub{background:#2d3148;color:var(--tx)}
+.btn.ok{background:var(--ok);color:#06240f}.btn.no{background:var(--hot);color:#fff}
+input{font:inherit;width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:#12141c;color:var(--tx);margin-top:14px}
+.top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:.9rem;color:var(--mut)}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:5px 12px;color:var(--tx)}
+.players{display:flex;gap:8px;overflow-x:auto;padding:10px 0}
+.pl{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-width:92px;font-size:.88rem}
+.pl b{display:block}.pl.off{opacity:.35}.pl.me{border-color:var(--gold)}.pl.bz{border-color:var(--hot);box-shadow:0 0 14px var(--hot)}
+.pl .sc{color:var(--gold);font-weight:700}
+.banner{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:center;font-weight:600;margin:4px 0 12px}
+.banner.hot{border-color:var(--hot);background:#3a1a1c;animation:pulse 1s infinite}
+#timer{font-size:1.4rem;color:var(--gold);margin-left:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.card{background:var(--panel);border:2px solid var(--line);border-top:7px solid var(--c);border-radius:14px;padding:12px 6px;text-align:center;cursor:pointer;user-select:none;transition:transform .15s,box-shadow .15s;min-height:104px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.card i{font-style:normal;font-size:1.7rem}.card b{font-size:1.05rem}.card small{color:var(--c);font-size:.72rem}
+.card.sel{transform:translateY(-6px) scale(1.04);border-color:var(--gold);box-shadow:0 8px 20px #0008}
+.card.glow{border-color:#fff;animation:glow 1s infinite alternate;transform:scale(1.06)}
+.locked .card{cursor:default}
+.dock{position:fixed;left:0;right:0;bottom:0;background:#0d0f16ee;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.dock .in{max-width:980px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.buzz{flex:1;height:68px;border:0;border-radius:18px;font:inherit;font-size:1.5rem;font-weight:900;color:#fff;background:radial-gradient(circle at 30% 25%,#ff7b6e,var(--hot) 60%,#a31c12);box-shadow:0 6px 0 #6e130c;cursor:pointer}
+.buzz:active:not(:disabled){transform:translateY(5px);box-shadow:0 1px 0 #6e130c}
+.buzz:disabled{background:#3a3d52;box-shadow:0 6px 0 #25283a;color:#888;cursor:not-allowed}
+.side{display:flex;flex-direction:column;gap:6px;width:116px}
+.side .btn{margin:0;padding:9px 6px;font-size:.85rem}
+.vote{display:flex;gap:10px;margin:8px 0}.vote .btn{margin:0}
+.vote .btn.on{outline:3px solid #fff}
+.modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:9;padding:20px}
+.modal .box{margin:0;text-align:center}
+.rank{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:12px;padding:12px 16px;margin:8px 0;font-size:1.1rem}
+.rank .n{font-size:1.5rem;font-weight:900;width:44px;color:var(--gold)}.rank .s{margin-left:auto;font-weight:800}
+.err{color:#ff8a80;margin-top:12px}
+@keyframes pulse{50%{box-shadow:0 0 0 6px #ff4b3e33}}
+@keyframes glow{from{box-shadow:0 0 6px #fff,0 0 14px var(--hot)}to{box-shadow:0 0 18px #fff,0 0 34px var(--hot)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+/* 가입/서버 불필요: 브라우저끼리 직접 연결(WebRTC)합니다.
+   링크에 가장 먼저 들어온 사람의 브라우저가 방장(서버 역할)입니다. 방장이 창을 닫으면 게임이 끝납니다. */
+const DESC="테이블의 카드 3장을 조합해 떠오르는 캐릭터를 맞혀보세요! 3장을 고르고 버저를 눌러 외친 뒤, 다른 사람들의 과반수가 동의하면 카드를 획득합니다. 많이 모은 사람이 승리!";
+const CATS={a:{n:'능력/무기',c:'#ef4444',i:'⚔️'},p:{n:'성격',c:'#f59e0b',i:'💬'},g:{n:'장르',c:'#3b82f6',i:'🎬'},o:{n:'의상',c:'#a855f7',i:'👔'},l:{n:'외형',c:'#10b981',i:'👁️'}};
+const WORDS={
+a:"이능력,화기,기계,격투술,총,검,마법,창,변신,소환수,시간조작,폭발",
+p:"외향적,내향적,열혈,소극적,적극적,사차원,상냥한,냉혈한,명랑한,츤데레,천재,무뚝뚝",
+g:"액션물,스포츠,이세계,판타지,로맨스,일상물,SF,호러,미스터리,개그,학원물,전쟁물",
+o:"모자,교복,갑옷,정장,코트,노출,망토,가면,후드,한복,메이드복,군복",
+l:"안경,문신,이종족,특이한 눈,흉터,긴 머리,은발,짐승귀,날개,뿔,작은 키,거구"};
+const CARDS=Object.entries(WORDS).flatMap(([k,v])=>v.split(',').map(w=>({w,k})));// 60장
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S={},scr='intro',sel=[],off=0,err='',myName='',peer,hostConn,isHost=false,conns={},prevBuzz=null,prevTotal=0;
+const uid=sessionStorage.uid||(sessionStorage.uid=Math.random().toString(36).slice(2,10));
+let rid=new URLSearchParams(location.search).get('room');
+if(!rid){rid=Math.random().toString(36).slice(2,8);try{history.replaceState(null,'','?room='+rid)}catch(e){}}
+const link=()=>location.href.split('?')[0]+'?room='+rid;
+const P=()=>Object.entries(S.players||{}).map(([id,p])=>({id,...p}));
+const online=()=>P().filter(p=>p.online);
+const nm=id=>(S.players&&S.players[id]&&S.players[id].name)||'?';
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+let ac;function beep(f,d=.12,t='sine',v=.14,delay=0){try{ac=ac||new(window.AudioContext||webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+delay;o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g);g.connect(ac.destination);o.start(s);o.stop(s+d)}catch(e){}}
+const fx={pick:()=>beep(660,.07),buzz:()=>{beep(220,.25,'sawtooth',.2);beep(880,.2,'square',.12,.1);navigator.vibrate&&navigator.vibrate(120)},ok:()=>[523,659,784,1047].forEach((f,i)=>beep(f,.15,'triangle',.15,i*.09)),fail:()=>{beep(220,.2,'sawtooth');beep(150,.3,'sawtooth',.14,.15)}};
+function go(s){scr=s;err='';render()}
+
+// ── 네트워크 ──
+function join(){
+  const v=$('#nm').value.trim().slice(0,10);if(!v)return;
+  myName=v;scr='game';err='';render();tryClient();
+}
+function tryClient(){
+  isHost=false;peer=new Peer();
+  peer.on('open',()=>{
+    hostConn=peer.connect('cag-'+rid,{reliable:true});
+    hostConn.on('open',()=>hostConn.send({a:'hello',uid,name:myName}));
+    hostConn.on('data',d=>{
+      if(d.err){err=d.err;scr='name';render();return}
+      if(d.s){off=d.s.t-Date.now();S=d.s;scr='game';afterState()}});
+    hostConn.on('close',()=>{if(scr==='game'){S={};err='방장과의 연결이 끊어졌습니다.';scr='lost';render()}});
+  });
+  peer.on('error',e=>{
+    if(e.type==='peer-unavailable'){peer.destroy();becomeHost()}
+    else{err='연결 오류: '+e.type;scr='name';render()}});
+}
+function becomeHost(){
+  peer=new Peer('cag-'+rid);
+  peer.on('open',()=>{isHost=true;off=0;
+    S={phase:'lobby',players:{[uid]:{name:myName,joined:Date.now(),online:true,sets:0}},table:[],deck:[],buzz:null,votes:null,addVote:null,endVotes:null};
+    push()});
+  peer.on('connection',c=>{
+    c.on('data',d=>hostData(c,d));
+    c.on('close',()=>{if(c.uid&&conns[c.uid]===c&&S.players[c.uid]){S.players[c.uid].online=false;changed()}});
+  });
+  peer.on('error',e=>{
+    if(e.type==='unavailable-id'){peer.destroy();setTimeout(tryClient,300)}
+    else{err='연결 오류: '+e.type;scr='name';render()}});
+}
+function hostData(c,d){
+  if(d.a==='hello'){
+    const ex=S.players[d.uid];
+    if(!ex&&online().length>=8){c.send({err:'방이 가득 찼습니다 (최대 8명).'});setTimeout(()=>c.close(),300);return}
+    c.uid=d.uid;conns[d.uid]=c;
+    if(ex){ex.online=true;ex.name=d.name}else S.players[d.uid]={name:d.name,joined:Date.now(),online:true,sets:0};// 게임 중에도 입장 가능
+    changed();return}
+  if(c.uid)handle(c.uid,d);
+}
+function bcast(){S.t=Date.now();Object.values(conns).forEach(c=>{if(c.open)c.send({s:S})})}
+function push(){bcast();afterState()}
+function changed(){resolve();push()}
+function act(m){isHost?handle(uid,m):hostConn&&hostConn.open&&hostConn.send(m)}
+
+// ── 호스트: 규칙 처리 ──
+function handle(id,m){
+  const p=S.players[id];if(!p)return;
+  if(m.a==='buzz'){
+    const T=S.table||[];
+    if(S.phase!=='play'||S.buzz||!Array.isArray(m.sel)||new Set(m.sel).size!==3||!m.sel.every(i=>T.includes(i)))return;
+    S.buzz={uid:id,sel:m.sel,at:Date.now()};S.votes={};S.addVote=null;// 버저 → 카드추가 투표 초기화
+  }else if(m.a==='vote'){if(S.buzz&&S.buzz.uid!==id)S.votes[id]=m.v}
+  else if(m.a==='addReq'){if(S.phase==='play'&&!S.buzz&&!S.addVote&&(S.deck||[]).length)S.addVote={by:id,votes:{[id]:1}}}
+  else if(m.a==='addVote'){if(S.addVote&&!S.buzz)S.addVote.votes[id]=m.v}
+  else if(m.a==='end'){if(S.phase==='play'){S.endVotes=S.endVotes||{};S.endVotes[id]=true}}
+  changed();
+}
+function resolve(){
+  if(S.phase!=='play')return false;
+  let ch=false;const on=online(),t=Date.now(),b=S.buzz,av=S.addVote;
+  let T=S.table||[],D=S.deck||[];
+  if(b){
+    const vs=on.filter(p=>p.id!==b.uid),n=vs.length,need=Math.floor(n/2)+1,v=S.votes||{};
+    const y=vs.filter(p=>v[p.id]==1).length,no=vs.filter(p=>v[p.id]==-1).length,bOn=on.some(p=>p.id===b.uid);
+    if(bOn&&n>0&&y>=need){
+      const drawn=D.slice(0,3);S.table=T=T.filter(i=>!b.sel.includes(i)).concat(drawn);S.deck=D=D.slice(drawn.length);
+      S.players[b.uid].sets=(S.players[b.uid].sets||0)+1;S.buzz=null;S.votes=null;ch=true;
+    }else if(!bOn||n===0||no>n-need||t>b.at+60000){S.buzz=null;S.votes=null;ch=true}
+  }else if(av){
+    const n=on.length,need=Math.floor(n/2)+1,v=av.votes||{};
+    const y=on.filter(p=>v[p.id]==1).length,no=on.filter(p=>v[p.id]==-1).length;
+    if(y>=need){if(D.length){S.table=T=[...T,D[0]];S.deck=D=D.slice(1)}S.addVote=null;ch=true}
+    else if(no>n-need){S.addVote=null;ch=true}
+  }
+  const ev=S.endVotes||{},en=on.filter(p=>ev[p.id]).length;
+  if((!D.length&&en>0)||(on.length&&en===on.length)||(!T.length&&!D.length)){S.phase='end';ch=true}
+  return ch;
+}
+function start(){
+  const ids=shuffle([...Array(60).keys()]),n=6+Math.floor(Math.random()*3);
+  Object.keys(S.players).forEach(id=>{const p=S.players[id];if(p.online)p.sets=0;else delete S.players[id]});
+  Object.assign(S,{phase:'play',table:ids.slice(0,n),deck:ids.slice(n),buzz:null,votes:null,addVote:null,endVotes:null});
+  sel=[];prevTotal=0;push();
+}
+
+// ── 클라이언트 공통 ──
+function afterState(){
+  const tot=P().reduce((a,p)=>a+(p.sets||0),0),b=S.buzz||null;
+  if(b&&!prevBuzz)fx.buzz();
+  if(!b&&prevBuzz){tot>prevTotal?fx.ok():fx.fail();if(prevBuzz.uid===uid)sel=[]}
+  prevBuzz=b;prevTotal=tot;
+  sel=sel.filter(i=>(S.table||[]).includes(i));
+  render();
+}
+function tick(){
+  const el=$('#timer');
+  if(S.buzz&&el)el.textContent=Math.max(0,Math.ceil((S.buzz.at+60000-(Date.now()+off))/1000))+'초';
+  if(isHost&&resolve())push();
+}
+function pick(i){if(S.buzz)return;const k=sel.indexOf(i);if(k>=0)sel.splice(k,1);else if(sel.length<3)sel.push(i);else return;fx.pick();render()}
+const buzz=()=>{if(sel.length===3&&!S.buzz)act({a:'buzz',sel:[...sel]})};
+const vote=v=>act({a:'vote',v}),addReq=()=>act({a:'addReq'}),addVote=v=>act({a:'addVote',v}),endReq=()=>act({a:'end'});
+function copyLink(){navigator.clipboard&&navigator.clipboard.writeText(link());$('#cp').textContent='복사됨!'}
+
+// ── 화면 ──
+function playerRow(){
+  const b=S.buzz;
+  return '<div class="players">'+P().sort((a,b)=>a.joined-b.joined).map(p=>{
+    const v=b?(S.votes||{})[p.id]:null,vm=v==1?' 👍':v==-1?' 👎':'';
+    return `<div class="pl ${p.online?'':'off'} ${p.id===uid?'me':''} ${b&&b.uid===p.id?'bz':''}"><b>${esc(p.name)}${vm}</b><span class="sc">🏆 ${p.sets||0}점</span> <small>(${(p.sets||0)*3}장)</small></div>`}).join('')+'</div>';
+}
+function cardHTML(i,cls=''){const c=CARDS[i],k=CATS[c.k];return `<div class="card ${cls}" style="--c:${k.c}" onclick="pick(${i})"><i>${k.i}</i><b>${c.w}</b><small>${k.n}</small></div>`}
+
+function render(){
+  const a=$('#app');
+  if(scr==='intro'){a.innerHTML=`<div class="box"><h1>🃏 연상 카드 배틀</h1><p class="desc">${DESC}</p><button class="btn" onclick="go('name')">다음</button></div>`;return}
+  if(scr==='name'){a.innerHTML=`<div class="box"><h1>닉네임 설정</h1><p class="desc">방 코드: <b>${rid}</b></p><input id="nm" maxlength="10" placeholder="닉네임 (최대 10자)" value="${esc(myName)}" onkeydown="if(event.key==='Enter')join()"><button class="btn" onclick="join()">입장하기</button>${err?`<p class="err">${err}</p>`:''}</div>`;return}
+  if(scr==='lost'){a.innerHTML=`<div class="box"><h1>연결 끊김</h1><p class="err">${err}</p><button class="btn" onclick="location.reload()">다시 접속</button></div>`;return}
+  if(!S.phase){a.innerHTML=`<div class="box"><h1>접속 중…</h1><p class="desc">방에 연결하고 있어요. 오래 걸리면 새로고침해 주세요.</p></div>`;return}
+  const ph=S.phase,on=online().sort((a,b)=>a.joined-b.joined),me=S.players[uid];
+  if(ph==='lobby'){
+    a.innerHTML=`<div class="box"><h1>대기실</h1><p class="desc">친구에게 링크를 보내 초대하세요 (${on.length}/8명)</p><button class="btn sub" id="cp" onclick="copyLink()">🔗 초대 링크 복사</button>
+    <div class="players" style="flex-direction:column;overflow:visible">${on.map(p=>`<div class="pl ${p.id===uid?'me':''}"><b>${p.id===on[0].id?'👑 ':''}${esc(p.name)}</b></div>`).join('')}</div>
+    ${isHost?`<button class="btn" onclick="start()" ${on.length<2?'disabled':''}>${on.length<2?'최소 2명 필요':'시작'}</button>`:'<p class="desc">방장이 시작하기를 기다리는 중…</p>'}</div>`;return}
+  if(ph==='end'){
+    const r=P().sort((x,y)=>(y.sets||0)-(x.sets||0));let rank=0,pv=-1;
+    const rows=r.map((p,i)=>{if((p.sets||0)!==pv){rank=i+1;pv=p.sets||0}return `<div class="rank"><span class="n">${rank===1?'🥇':rank}</span>${esc(p.name)}<span class="s">${p.sets||0}점 · ${(p.sets||0)*3}장</span></div>`}).join('');
+    a.innerHTML=`<div class="box"><h1>🏆 결과</h1>${rows}${isHost?'<button class="btn" onclick="start()">다시 하기</button>':'<p class="desc">방장이 다시 시작하기를 기다리는 중…</p>'}</div>`;return}
+
+  const T=S.table||[],D=S.deck||[],b=S.buzz,av=S.addVote,amBuzzer=b&&b.uid===uid,v=S.votes||{};
+  let banner;
+  if(b){const vs=on.filter(p=>p.id!==b.uid),need=Math.floor(vs.length/2)+1,y=vs.filter(p=>v[p.id]==1).length,no=vs.filter(p=>v[p.id]==-1).length;
+    banner=`<div class="banner hot">🔔 ${esc(nm(b.uid))} 님의 버저! ${amBuzzer?'통화앱으로 캐릭터를 말하세요':'캐릭터를 듣고 투표하세요'}<span id="timer">…</span><div style="font-size:.85rem;font-weight:400;margin-top:4px">동의 ${y} · 반대 ${no} · 과반수 ${need}명 필요</div></div>`;
+  }else banner=`<div class="banner">${sel.length===3?'버저를 눌러 외치세요!':`테이블에서 카드 3장을 고르세요 (${sel.length}/3)`}</div>`;
+  let votePanel='';
+  if(b&&!amBuzzer&&me&&me.online)votePanel=`<div class="vote"><button class="btn ok ${v[uid]==1?'on':''}" onclick="vote(1)">👍 동의</button><button class="btn no ${v[uid]==-1?'on':''}" onclick="vote(-1)">👎 반대</button></div>`;
+  let modal='';
+  if(av&&!b&&!(av.votes||{})[uid]){const ay=Object.values(av.votes||{}).filter(x=>x==1).length;
+    modal=`<div class="modal"><div class="box"><h1>카드 추가?</h1><p class="desc">${esc(nm(av.by))} 님이 테이블에 카드 1장 추가를 제안했어요.<br>(현재 동의 ${ay}명)</p><div class="vote"><button class="btn ok" onclick="addVote(1)">동의</button><button class="btn no" onclick="addVote(-1)">반대</button></div></div></div>`}
+  const ends=S.endVotes||{},en=on.filter(p=>ends[p.id]).length;
+  const canBuzz=sel.length===3&&!b;
+  a.innerHTML=`<div class="top"><span class="pill">🂠 덱 ${D.length}장</span><span class="pill">테이블 ${T.length}장</span><span class="pill">방 ${rid}</span>${av?`<span class="pill">🗳 카드 추가 투표 중 (동의 ${Object.values(av.votes||{}).filter(x=>x==1).length}/${on.length})</span>`:''}</div>
+  ${playerRow()}${banner}${votePanel}
+  <div class="grid ${b?'locked':''}">${T.map(i=>cardHTML(i,(sel.includes(i)&&!b?'sel ':'')+(b&&b.sel.includes(i)?'glow':''))).join('')}</div>${modal}
+  <div class="dock"><div class="in"><button class="buzz" onclick="buzz()" ${canBuzz?'':'disabled'}>${b?'🔒 잠김':'BUZZ!'}</button>
+  <div class="side"><button class="btn sub" onclick="addReq()" ${av||b||!D.length?'disabled':''}>➕ 카드 추가</button>
+  <button class="btn sub" onclick="endReq()" ${ends[uid]?'disabled':''}>${D.length?`종료 투표 ${en}/${on.length}`:'종료'}</button></div></div></div>`;
+}
+render();setInterval(tick,250);
+</script>
+</body>
+</html>
